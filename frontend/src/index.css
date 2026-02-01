@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Fiona Burlington color scheme */
+@theme {
+  --font-sans: "Cormorant Garamond", "Georgia", serif;
+  --font-display: "Cormorant Garamond", "Georgia", serif;
+  /* Beautiful Cream – overall background */
+  --color-cream: #F1EBD9;
+  /* Trout – primary text & headers (good contrast on cream) */
+  --color-brand: #4A4B59;
+  /* Slightly lighter Trout – secondary/muted text */
+  --color-brand-muted: #5c5d6e;
+  /* Contessa – accent, CTAs, sale badges, links */
+  --color-accent: #CA796D;
+  /* Matte Peach – subtle backgrounds, hover states */
+  --color-peach: #E8CAA2;
+  /* Morning Blue – secondary accent, footer/links */
+  --color-morning-blue: #8DA495;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  background-color: var(--color-cream);
+  color: var(--color-brand);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+@keyframes marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.animate-marquee {
+  animation: marquee 20s linear infinite;
+}
