@@ -26,3 +26,10 @@ export async function fetchTopByCategory(categories = ['dresses', 'clothing', 's
   const path = `/products/top-by-category?${new URLSearchParams(params)}`;
   return api.get(path);
 }
+
+/** Search products by query string. */
+export async function searchProducts(query, limit = 20) {
+  const params = { q: query, limit };
+  const path = `/products/search?${new URLSearchParams(params)}`;
+  return api.get(path);
+}

@@ -4,26 +4,24 @@ import { config } from '../../lib/config';
 const footerLinks = {
   'Customer Care': [
     { to: '/faqs', label: 'FAQs' },
-    { to: '/track-order', label: 'Track Your Order' },
-    { to: '/shipping', label: 'Shipping' },
-    { to: '/returns', label: 'Returns' },
+    { to: '/faqs', label: 'Shipping & Returns' },
+    { to: '/faqs', label: 'Size Guide' },
     { to: '/contact', label: 'Contact Us' },
   ],
   'Shopping': [
-    { to: '/stores', label: 'Store Locator' },
-    { to: '/newsletter', label: 'Newsletter Sign Up' },
+    { to: '/shop', label: 'Shop All' },
+    { to: '/shop?sort=most-loved', label: 'Most Loved' },
+    { to: '/wishlist', label: 'Wishlist' },
     { to: '/account', label: 'My Account' },
-    { to: '/size-guide', label: 'Size Guide' },
   ],
   'About': [
     { to: '/our-story', label: 'Our Story' },
-    { to: '/sustainability', label: 'Sustainability' },
-    { to: '/careers', label: 'Careers' },
+    { to: '/contact', label: 'Get in Touch' },
   ],
   'Legal': [
-    { to: '/terms', label: 'Terms & Conditions' },
-    { to: '/privacy', label: 'Privacy Policy' },
-    { to: '/cookies', label: 'Cookies' },
+    { to: '/faqs', label: 'Terms & Conditions' },
+    { to: '/faqs', label: 'Privacy Policy' },
+    { to: '/faqs', label: 'Cookies' },
   ],
 };
 

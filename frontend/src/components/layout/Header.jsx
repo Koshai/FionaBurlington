@@ -1,123 +1,27 @@
 import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useAuth } from '../../context/AuthContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { config } from '../../lib/config';
 import { NAV_IMAGES, FALLBACK_IMAGE } from '../../lib/imageUrls';
-
-/**
- * Hobbs-style mega menu with optional images in dropdowns.
- * Images from lib/imageUrls (curated, no broken links).
- */
-const NAV_ITEMS = [
-  {
-    label: 'New In',
-    to: '/shop',
-    imageKey: 'newin',
-    imageLabel: 'New Arrivals',
-    children: [
-      { label: 'Shop All New In', to: '/shop' },
-      { label: 'New In Clothing', to: '/shop?category=clothing' },
-      { label: 'New In Coats & Jackets', to: '/shop?category=clothing' },
-      { label: 'New In Dresses', to: '/shop?category=dresses' },
-      { label: 'New In Tops', to: '/shop?category=clothing' },
-      { label: 'New In Shoes & Boots', to: '/shop?category=shoes' },
-      { label: 'New In Accessories', to: '/shop?category=accessories' },
-    ],
-  },
-  {
-    label: 'Dresses',
-    to: '/shop?category=dresses',
-    imageKey: 'dresses',
-    imageLabel: 'Dresses',
-    children: [
-      { label: 'Shop All Dresses', to: '/shop?category=dresses' },
-      { label: 'Wedding Guest', to: '/shop?category=occasion' },
-      { label: 'Occasion Dresses', to: '/shop?category=occasion' },
-      { label: 'Work Dresses', to: '/shop?category=workwear' },
-      { label: 'Midi Dresses', to: '/shop?category=dresses' },
-      { label: 'Maxi Dresses', to: '/shop?category=dresses' },
-    ],
-  },
-  {
-    label: 'Clothing',
-    to: '/shop?category=clothing',
-    imageKey: 'clothing',
-    imageLabel: 'Coats & Jackets',
-    children: [
-      { label: 'Shop All Clothing', to: '/shop?category=clothing' },
-      { label: 'Coats & Jackets', to: '/shop?category=clothing' },
-      { label: 'Cardigans & Sweaters', to: '/shop?category=clothing' },
-      { label: 'Tops', to: '/shop?category=clothing' },
-      { label: 'Trousers & Jeans', to: '/shop?category=clothing' },
-      { label: 'Skirts', to: '/shop?category=clothing' },
-    ],
-  },
-  {
-    label: 'Workwear',
-    to: '/shop?category=workwear',
-    imageKey: 'workwear',
-    imageLabel: 'Workwear',
-    children: [
-      { label: 'All Workwear', to: '/shop?category=workwear' },
-      { label: 'Suits & Co-ords', to: '/shop?category=workwear' },
-      { label: 'Work Shoes', to: '/shop?category=shoes' },
-    ],
-  },
-  {
-    label: 'Occasion',
-    to: '/shop?category=occasion',
-    imageKey: 'occasion',
-    imageLabel: 'Wedding Guest',
-    children: [
-      { label: 'Wedding Guest', to: '/shop?category=occasion' },
-      { label: 'Occasion Dresses', to: '/shop?category=occasion' },
-      { label: 'Cocktail & Party', to: '/shop?category=occasion' },
-    ],
-  },
-  {
-    label: 'Shoes',
-    to: '/shop?category=shoes',
-    imageKey: 'shoes',
-    imageLabel: 'Shoes',
-    children: [
-      { label: 'Shop All Shoes', to: '/shop?category=shoes' },
-      { label: 'Boots', to: '/shop?category=shoes' },
-      { label: 'Heels', to: '/shop?category=shoes' },
-      { label: 'Flats', to: '/shop?category=shoes' },
-    ],
-  },
-  {
-    label: 'Accessories',
-    to: '/shop?category=accessories',
-    imageKey: 'accessories',
-    imageLabel: 'Accessories',
-    children: [
-      { label: 'Shop All Accessories', to: '/shop?category=accessories' },
-      { label: 'Bags & Purses', to: '/shop?category=accessories' },
-      { label: 'Scarves', to: '/shop?category=accessories' },
-      { label: 'Jewelry', to: '/shop?category=accessories' },
-    ],
-  },
-  {
-    label: 'Sale',
-    to: '/shop/sale',
-    imageKey: 'sale',
-    imageLabel: 'Sale',
-    children: [
-      { label: 'All Sale', to: '/shop/sale' },
-      { label: 'Sale Dresses', to: '/shop/sale?category=dresses' },
-      { label: 'Sale Clothing', to: '/shop/sale?category=clothing' },
-    ],
-  },
-];
+import { NAV_ITEMS, PROMO_MESSAGES } from '../../config';
+import { searchProducts } from '../../services/products';
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [expandedIndex, setExpandedIndex] = useState(null);
   const [megaOpen, setMegaOpen] = useState(null);
   const megaRef = useRef(null);
+  const searchTimeoutRef = useRef(null);
+  const navigate = useNavigate();
   const { itemCount } = useCart();
+  const { isAuthenticated, user } = useAuth();
+  const { count: wishlistCount } = useWishlist();
 
   // Close mega menu when clicking outside
   useEffect(() => {
@@ -130,12 +34,60 @@ export function Header() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  // Debounced search
+  useEffect(() => {
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    if (!searchQuery.trim()) {
+      setSearchResults([]);
+      return;
+    }
+
+    setSearchLoading(true);
+    searchTimeoutRef.current = setTimeout(async () => {
+      try {
+        const data = await searchProducts(searchQuery, 8);
+        setSearchResults(data.products ?? data ?? []);
+      } catch {
+        setSearchResults([]);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+
+    return () => {
+      if (searchTimeoutRef.current) {
+        clearTimeout(searchTimeoutRef.current);
+      }
+    };
+  }, [searchQuery]);
+
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/shop?q=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchOpen(false);
+      setSearchQuery('');
+      setSearchResults([]);
+    }
+  };
+
+  const handleProductClick = () => {
+    setSearchOpen(false);
+    setSearchQuery('');
+    setSearchResults([]);
+  };
+
+  const userName = user?.user_metadata?.full_name?.split(' ')[0] || 'Account';
+
   return (
     <header className="sticky top-0 z-50 bg-[var(--color-cream)] border-b border-[var(--color-brand)]/10" ref={megaRef}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Top bar */}
         <div className="hidden sm:block text-center py-2 text-sm text-[var(--color-brand-muted)] border-b border-[var(--color-brand)]/5">
-          20% Off Your First Order *
+          {PROMO_MESSAGES[0]}
         </div>
 
         {/* Main header: logo first, then menu, then search/bag */}
@@ -231,12 +183,16 @@ export function Header() {
               type="button"
               aria-label="Search"
               className="p-2"
-              onClick={() => { setSearchOpen(!searchOpen); setMenuOpen(false); }}
+              onClick={() => { setSearchOpen(!searchOpen); setMenuOpen(false); setSearchQuery(''); setSearchResults([]); }}
             >
               <span className="text-sm uppercase tracking-wider">Search</span>
             </button>
             <Link to="/account" className="hidden sm:block text-sm uppercase tracking-wider p-2">
-              Sign In
+              {isAuthenticated ? userName : 'Sign In'}
+            </Link>
+            <Link to="/wishlist" className="relative p-2 text-sm uppercase tracking-wider hidden sm:block">
+              <span className={wishlistCount > 0 ? 'text-[var(--color-accent)]' : ''}>♡</span>
+              {wishlistCount > 0 && <span className="absolute -top-0.5 -right-0.5 bg-[var(--color-accent)] text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">{wishlistCount}</span>}
             </Link>
             <Link to="/cart" className="relative p-2 text-sm uppercase tracking-wider">
               Bag {itemCount > 0 && <span className="absolute -top-0.5 -right-0.5 bg-[var(--color-accent)] text-white text-xs w-4 h-4 rounded-full flex items-center justify-center">{itemCount}</span>}
@@ -244,15 +200,70 @@ export function Header() {
           </div>
         </div>
 
-        {/* Search bar */}
+        {/* Search bar with live results */}
         {searchOpen && (
-          <div className="py-3 border-t border-[var(--color-brand)]/5">
-            <input
-              type="search"
-              placeholder="Search products..."
-              className="w-full px-4 py-2 border border-[var(--color-brand)]/20 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] bg-[var(--color-cream)]"
-              autoFocus
-            />
+          <div className="py-3 border-t border-[var(--color-brand)]/5 relative">
+            <form onSubmit={handleSearchSubmit}>
+              <input
+                type="search"
+                placeholder="Search products..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full px-4 py-2 border border-[var(--color-brand)]/20 rounded text-sm focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)] bg-[var(--color-cream)]"
+                autoFocus
+              />
+            </form>
+
+            {/* Search results dropdown */}
+            {searchQuery.trim() && (
+              <div className="absolute left-0 right-0 top-full bg-[var(--color-cream)] border border-[var(--color-brand)]/10 shadow-lg rounded-b z-50 max-h-96 overflow-y-auto">
+                {searchLoading ? (
+                  <div className="p-4 text-center text-sm text-[var(--color-brand-muted)]">
+                    Searching...
+                  </div>
+                ) : searchResults.length > 0 ? (
+                  <ul>
+                    {searchResults.map((product) => (
+                      <li key={product.id}>
+                        <Link
+                          to={`/product/${product.slug}`}
+                          onClick={handleProductClick}
+                          className="flex items-center gap-3 p-3 hover:bg-[var(--color-peach)]/30 transition-colors"
+                        >
+                          <img
+                            src={product.imageUrl}
+                            alt={product.name}
+                            className="w-12 h-16 object-cover rounded"
+                            onError={(e) => { e.target.onerror = null; e.target.src = FALLBACK_IMAGE; }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium text-[var(--color-brand)] truncate">
+                              {product.name}
+                            </p>
+                            <p className="text-xs text-[var(--color-brand-muted)]">
+                              ${(product.salePrice ?? product.price).toFixed(2)}
+                            </p>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
+                    <li className="border-t border-[var(--color-brand)]/10">
+                      <button
+                        type="button"
+                        onClick={handleSearchSubmit}
+                        className="w-full p-3 text-sm text-center text-[var(--color-accent)] hover:bg-[var(--color-peach)]/30"
+                      >
+                        View all results for "{searchQuery}"
+                      </button>
+                    </li>
+                  </ul>
+                ) : (
+                  <div className="p-4 text-center text-sm text-[var(--color-brand-muted)]">
+                    No products found
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 

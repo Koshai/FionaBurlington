@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useCart } from '../../context/CartContext';
+import { useWishlist } from '../../context/WishlistContext';
 import { Button } from '../ui/Button';
 import { FALLBACK_IMAGE } from '../../lib/imageUrls';
 
@@ -8,16 +9,24 @@ import { FALLBACK_IMAGE } from '../../lib/imageUrls';
  */
 export function ProductCard({ product }) {
   const { addItem } = useCart();
+  const { isInWishlist, toggleWishlist } = useWishlist();
   const slug = product.slug ?? product.id;
   const price = product.salePrice ?? product.price;
   const hasSale = product.salePrice != null && product.salePrice < product.price;
   const imageUrl = product.imageUrl ?? product.images?.[0] ?? FALLBACK_IMAGE;
   const likes = product.likes ?? product.like_count ?? 0;
   const reviewCount = product.review_count ?? product.reviews ?? 0;
+  const wishlisted = isInWishlist(product.id);
 
   const handleAddToBag = (e) => {
     e.preventDefault();
-    addItem({ productId: product.id, quantity: 1, price: price, name: product.name });
+    addItem({ productId: product.id, quantity: 1, price, name: product.name, imageUrl });
+  };
+
+  const handleToggleWishlist = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    toggleWishlist(product);
   };
 
   return (
@@ -35,8 +44,20 @@ export function ProductCard({ product }) {
               Sale
             </span>
           )}
+          {/* Wishlist heart button */}
+          <button
+            type="button"
+            onClick={handleToggleWishlist}
+            aria-label={wishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            className="absolute top-2 right-2 w-8 h-8 flex items-center justify-center rounded-full bg-[var(--color-cream)]/95 border border-[var(--color-brand)]/10 hover:scale-110 transition-transform"
+          >
+            <span className={`text-base leading-none ${wishlisted ? 'text-[var(--color-accent)]' : 'text-[var(--color-brand-muted)]'}`}>
+              {wishlisted ? '♥' : '♡'}
+            </span>
+          </button>
+          {/* Likes badge - bottom left */}
           {likes > 0 && (
-            <span className="absolute top-2 right-2 flex items-center gap-1 bg-[var(--color-cream)]/95 text-[var(--color-brand)] text-xs font-medium px-2 py-1 rounded border border-[var(--color-brand)]/10">
+            <span className="absolute bottom-2 left-2 flex items-center gap-1 bg-[var(--color-cream)]/95 text-[var(--color-brand)] text-xs font-medium px-2 py-1 rounded border border-[var(--color-brand)]/10">
               <span aria-hidden>♥</span> {likes}
             </span>
           )}

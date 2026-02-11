@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProductGrid } from '../components/product/ProductGrid';
+import { ProductGridSkeleton } from '../components/common/LoadingSkeleton';
 import { CategoryTiles } from '../components/home/CategoryTiles';
 import { TopPicksByCategory } from '../components/home/TopPicksByCategory';
 import { fetchFeaturedProducts, fetchMostLoved } from '../services/products';
 import { config } from '../lib/config';
 import { HERO_POSTER } from '../lib/imageUrls';
-
-// Sample hero video – fits viewport like Hobbs. Replace with your own MP4 for production.
-const HERO_VIDEO_SRC = 'https://www.w3schools.com/html/mov_bbb.mp4';
+import { HERO_VIDEO_SRC, PROMO_MESSAGES, LIMITS } from '../config';
 
 export function HomePage() {
   const [products, setProducts] = useState([]);
@@ -17,14 +16,14 @@ export function HomePage() {
   const [mostLovedLoading, setMostLovedLoading] = useState(true);
 
   useEffect(() => {
-    fetchFeaturedProducts(8)
+    fetchFeaturedProducts(LIMITS.FEATURED)
       .then((data) => setProducts(data.products ?? data ?? []))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    fetchMostLoved({ limit: 12 })
+    fetchMostLoved({ limit: LIMITS.MOST_LOVED })
       .then((data) => setMostLoved(data.products ?? data ?? []))
       .catch(() => setMostLoved([]))
       .finally(() => setMostLovedLoading(false));
@@ -64,10 +63,9 @@ export function HomePage() {
       {/* Marquee / promo strip */}
       <section className="bg-[var(--color-brand)] text-white py-3 overflow-hidden">
         <div className="animate-marquee whitespace-nowrap text-sm uppercase tracking-wider">
-          <span className="inline-block mr-16">20% Off Your First Order *</span>
-          <span className="inline-block mr-16">Free Shipping on Orders Over $150</span>
-          <span className="inline-block mr-16">20% Off Your First Order *</span>
-          <span className="inline-block mr-16">Free Shipping on Orders Over $150</span>
+          {[...PROMO_MESSAGES, ...PROMO_MESSAGES].map((msg, i) => (
+            <span key={i} className="inline-block mr-16">{msg}</span>
+          ))}
         </div>
       </section>
 
@@ -87,11 +85,7 @@ export function HomePage() {
             </Link>
           </div>
           {mostLovedLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
-              {[...Array(8)].map((_, i) => (
-                <div key={i} className="aspect-[3/4] bg-[var(--color-brand)]/10 animate-pulse rounded" />
-              ))}
-            </div>
+            <ProductGridSkeleton count={8} />
           ) : (
             <ProductGrid products={mostLoved} />
           )}
@@ -107,11 +101,7 @@ export function HomePage() {
           </Link>
         </div>
         {loading ? (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-            {[...Array(8)].map((_, i) => (
-              <div key={i} className="aspect-[3/4] bg-[var(--color-brand)]/10 animate-pulse rounded" />
-            ))}
-          </div>
+          <ProductGridSkeleton count={8} columns="grid-cols-2 sm:grid-cols-4" />
         ) : (
           <ProductGrid products={products} />
         )}

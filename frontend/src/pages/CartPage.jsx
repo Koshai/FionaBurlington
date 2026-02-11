@@ -42,6 +42,12 @@ export function CartPage() {
               </div>
               <div className="flex-1 min-w-0">
                 <h3 className="font-medium text-[var(--color-brand)]">{item.name ?? `Product ${item.productId}`}</h3>
+                {/* Variant info (size / color) */}
+                {(item.size || item.color) && (
+                  <p className="text-xs text-[var(--color-brand-muted)] mt-0.5">
+                    {[item.color, item.size].filter(Boolean).join(' / ')}
+                  </p>
+                )}
                 <p className="text-[var(--color-brand-muted)] mt-1">
                   ${typeof item.price === 'number' ? item.price.toFixed(2) : item.price} each
                 </p>

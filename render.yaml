@@ -1,0 +1,14 @@
+# Render.com blueprint (optional). Use "New Web Service" + manual settings if you prefer.
+services:
+  - type: web
+    name: fiona-burlington-api
+    runtime: python
+    region: oregon
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 1 -b 0.0.0.0:$PORT run:app
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: FRONTEND_URL
+        sync: false  # Set in Render dashboard after you have frontend URL
